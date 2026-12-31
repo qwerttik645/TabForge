@@ -10,6 +10,7 @@ class Config(BaseModel):
     threshold: int=Field(32,ge=0,le=100)
     smooth: int=Field(2,ge=0,le=6)
     octaves: bool=True
+    chords: bool=True
     tuning: Literal["E","Eb","D","Drop D","Drop C","custom"]="E"
     custom: list[int]=Field([64,59,55,50,45,40],min_length=6,max_length=6)
     frets: Literal[19,20,21,22,24]=22
@@ -32,6 +33,7 @@ class Note(BaseModel):
     string: int|None=None
     fret: int|None=None
     locked: bool=False
+    role: Literal["root","third"]|None=None
 
     @model_validator(mode="after")
     def check(self):

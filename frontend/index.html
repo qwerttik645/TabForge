@@ -15,6 +15,7 @@
 <label>Тип гитары<select name="instrument"><option value="electric">Электрогитара</option><option value="acoustic">Акустическая</option><option value="classical">Классическая</option></select></label>
 <label>Профиль звука<select name="profile"><option value="auto">Авто</option><option value="acoustic">Акустика</option><option value="clean">Чистый звук</option><option value="drive">Overdrive</option><option value="gain">High Gain</option></select></label>
 <label>Алгоритм<select name="algo"><option value="auto">Авто · AI + pYIN</option><option value="ai">AI · Basic Pitch</option><option value="pyin">pYIN</option></select></label>
+<label class="check" title="Записывать основной тон и терцию, если они звучат одновременно"><input type="checkbox" name="chords" checked>Аккорды · тоника и терция</label>
 <details><summary>Параметры анализа</summary>
 <label>Чувствительность, %<input type="number" name="sensitivity" min="0" max="100" value="60" required></label>
 <label>Мин. длина, мс<input type="number" name="minimum" min="20" max="500" value="55" required></label>
@@ -75,5 +76,5 @@
 </form></dialog>
 <dialog id="exports"><h2>Экспорт</h2><div class="buttons"><button data-ext="txt">TXT</button><button data-ext="mid">MIDI</button><button data-ext="pdf">PDF</button><button data-ext="json">JSON</button></div><p>JSON включает исходный файл и настройки проекта.</p><button data-close>Закрыть</button></dialog>
 <dialog id="prefs"><h2>Настройки</h2><label class="check"><input type="checkbox" id="follow" checked>Следовать за воспроизведением</label><label class="check"><input type="checkbox" id="show" checked>Показывать альтернативы на грифе</label>
-<p>Протяните мышью по волне, чтобы выбрать фрагмент. Нажмите на ноту для правки.</p><p>Пробел — пауза или пуск. ← → — выбор ноты, ↑ ↓ — высота. Delete — удалить. Ctrl+Z / Y — отмена и повтор.</p><p>Распознаётся одна мелодическая линия. Аккорды, бенды, слайды и микс снижают точность. Позиции на грифе предложены программой.</p><button data-close>Закрыть</button></dialog>
+<p>Протяните мышью по волне, чтобы выбрать фрагмент. Нажмите на цифру для правки или на название над струнами, чтобы перейти к этому звуку.</p><p>Пробел — пауза или пуск. ← → — выбор ноты, ↑ ↓ — высота. Delete — удалить. Ctrl+Z / Y — отмена и повтор.</p><p>Аккорд записывается двумя нотами. Для Am это ля и до, для E — ми и соль-диез. Чтобы разбирать только мелодию, снимите галочку «Аккорды» и повторите анализ. Сложные созвучия и перегруз могут снизить точность.</p><button data-close>Закрыть</button></dialog>
 <script type="module" src="app.js"></script></body></html>

@@ -7,6 +7,14 @@ def run():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge",headless=True)
         page = browser.new_page(viewport={"width":1366,"height":850},accept_downloads=True)
+        page.add_init_script("""{
+          const original = OscillatorNode.prototype.start;
+          window.played = [];
+          OscillatorNode.prototype.start = function(at) {
+            window.played.push([this.frequency.value,at]);
+            return original.call(this,at);
+          }
+        }""")
         errors,requests = [],[]
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.on("request",lambda r:requests.append(r.url))
@@ -36,7 +44,7 @@ def run():
         note=data["notes"][0]
         tab=page.locator("#tab").bounding_box()
         page.mouse.click(tab["x"]+42+(tab["width"]-60)*note["start"]/9.9,
-                         tab["y"]+21+(tab["height"]-42)*(note["string"]-1)/5)
+                         tab["y"]+39+(tab["height"]-54)*(note["string"]-1)/5)
         page.wait_for_selector("#edit")
         page.select_option("#options",index=1)
         page.click("#noteForm .primary")
@@ -114,6 +122,39 @@ def run():
         page.wait_for_function("document.getElementById('run').textContent.includes('Отменить')")
         click("run")
         page.wait_for_function("document.getElementById('status').textContent.includes('отменён')")
+        page.set_viewport_size({"width":1366,"height":850})
+        page.set_input_files("#file","tests/audio/strums.wav")
+        page.wait_for_function("document.getElementById('filename').textContent==='strums.wav'")
+        select("tuning","E");select("capo","0");select("algo","auto")
+        page.wait_for_timeout(300)
+        click("run")
+        page.wait_for_function("document.querySelector('#status').textContent.includes('Распознано')", timeout=60000)
+        assert "Am" in page.inner_text("#info"),page.inner_text("#info")
+        page.screenshot(path="tests/chords.png")
+        saved=download("save")
+        rows=json.loads(saved)["notes"]
+        assert len(rows)==22 and rows[0]["chord"]=="Am" and rows[2]["chord"]=="E"
+        assert rows[0]["string"]!=rows[1]["string"]
+        assert b"Am" in download("txt")
+        assert b"Am" in download("mid")
+        assert download("pdf").startswith(b"%PDF")
+        page.select_option("#mix","synth")
+        page.select_option("#speed","0.5×")
+        page.evaluate("window.played=[]")
+        click("play")
+        page.wait_for_function("document.querySelector('#info').textContent.includes('E · мажор')")
+        played=page.evaluate("window.played")
+        assert len(played)>=4
+        assert abs(played[0][0]-110)<.01 and abs(played[1][0]-261.63)<.01,played
+        assert played[0][1]==played[1][1] and played[2][1]==played[3][1],played
+        click("stop")
+        page.uncheck('[name="chords"]')
+        click("run")
+        page.wait_for_function("document.querySelector('#status').textContent.includes('Распознано')",timeout=60000)
+        assert all(not n["chord"] for n in json.loads(download("save"))["notes"])
+        page.set_input_files("#file",dict(name="chords.json",mimeType="application/json",buffer=saved))
+        page.wait_for_function("document.querySelector('#status').textContent.includes('восстановлен')")
+        assert page.is_checked('[name="chords"]') and json.loads(download("save"))["notes"]==rows
         assert not errors,errors
         print("Browser OK")
         browser.close()

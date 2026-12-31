@@ -1,7 +1,8 @@
 import {$,draw,timeline,clamp} from './draw.js'
 import {icon} from './icons.js'
 const audio=$('player')
-let context,master,voice,last=-1,frame
+let context,master,frame,next=0,score
+const voices=new Set()
 function init(){
  if(!context){
   context=new AudioContext()
@@ -12,18 +13,35 @@ function init(){
  master.gain.value=+$('volume').value
 }
 function silence(){
- if(voice){voice.stop();voice=null}
- last=-1
+ for(const voice of voices)voice.stop()
+ voices.clear()
+ score=null
+}
+function schedule(m,t,duration,level){
+ const g=context.createGain(),voice=context.createOscillator()
+ voices.add(voice)
+ voice.onended=()=>{voices.delete(voice);voice.disconnect();g.disconnect()}
+ voice.type='triangle';voice.frequency.value=440*2**((m-69)/12)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+Math.min(.006,duration*.5))
+ g.gain.exponentialRampToValueAtTime(level*.28,t+duration)
+ g.gain.linearRampToValueAtTime(0,t+duration+.01)
+ voice.connect(g).connect(master);voice.start(t);voice.stop(t+duration+.02)
 }
 export function tone(m,duration){
  init();silence()
- const t=context.currentTime,g=context.createGain()
- voice=context.createOscillator()
- voice.type='triangle';voice.frequency.value=440*2**((m-69)/12)
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.006)
- g.gain.exponentialRampToValueAtTime(.09,t+duration)
- g.gain.linearRampToValueAtTime(0,t+duration+.01)
- voice.connect(g).connect(master);voice.start();voice.stop(t+duration+.02)
+ schedule(m,context.currentTime,duration,.32)
+}
+function playAhead(s,limit){
+ if(score!==s.notes){
+  silence()
+  score=s.notes
+  next=0
+ }
+ const now=context.currentTime,rate=audio.playbackRate
+ while(next<score.length&&score[next].start<Math.min(limit,s.time+.14*rate)){
+  const n=score[next++],start=Math.max(s.time,n.start),end=Math.min(limit,n.end)
+  if(end>start)schedule(n.midi,now+(start-s.time)/rate,(end-start)/rate,n.chord ? .21 : .32)
+ }
 }
 export function transport(s){
  function sync(){
@@ -60,14 +78,7 @@ export function transport(s){
    if(s.loop){seek(l);if(audio.paused)audio.play().catch(pause)}
    else{pause();seek(r);return}
   }
-  if($('mix').value!=='original'){
-   const i=s.notes.findIndex(n=>s.time>=n.start&&s.time<n.end)
-   if(i!==last){
-    silence()
-    if(i>=0)tone(s.notes[i].midi,(s.notes[i].end-s.time)/audio.playbackRate)
-    last=i
-   }
-  }
+  if($('mix').value!=='original')playAhead(s,r)
   if($('follow').checked)scrollToTime()
   draw(s);frame=requestAnimationFrame(tick)
  }
@@ -84,6 +95,7 @@ export function transport(s){
  $('stop').onclick=()=>{pause();seek(s.range?.[0]||0)}
  $('home').onclick=()=>seek(s.range?.[0]||0)
  $('loop').onclick=()=>{$('loop').classList.toggle('on',s.loop=!s.loop)}
- for(const id of ['volume','speed','mix'])$(id).oninput=sync
+ $('volume').oninput=()=>{audio.volume=+$('volume').value;if(master)master.gain.value=audio.volume}
+ for(const id of ['speed','mix'])$(id).oninput=sync
  return {pause,seek,toggle,sync}
 }

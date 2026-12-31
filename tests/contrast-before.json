@@ -1,0 +1,53 @@
+{
+  "semitones": {
+    "total": 12,
+    "detected": 12,
+    "matches": 12,
+    "error_ms": 125.2
+  },
+  "picked": {
+    "total": 11,
+    "detected": 6,
+    "matches": 6,
+    "error_ms": 46.4499999999998
+  },
+  "fast": {
+    "total": 13,
+    "detected": 13,
+    "matches": 13,
+    "error_ms": 80.58000000000004
+  },
+  "ringing": {
+    "total": 12,
+    "detected": 12,
+    "matches": 12,
+    "error_ms": 87.00999999999966
+  },
+  "weak_fundamental": {
+    "total": 9,
+    "detected": 9,
+    "matches": 9,
+    "error_ms": 86.93999999999971
+  },
+  "detuned": {
+    "total": 12,
+    "detected": 12,
+    "matches": 12,
+    "error_ms": 116.95999999999965
+  },
+  "dynamics": {
+    "total": 12,
+    "detected": 12,
+    "matches": 12,
+    "error_ms": 279.2999999999998
+  },
+  "summary": {
+    "total": 81,
+    "detected": 76,
+    "matches": 76,
+    "precision": 1.0,
+    "recall": 0.9382716049382716,
+    "f1": 0.9681528662420382,
+    "onset_ms": 10.821578947368403
+  }
+}

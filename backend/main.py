@@ -82,7 +82,7 @@ async def run(track:str,start:float,end:float,cfg:Config):
         raise HTTPException(404,"Откройте запись заново")
     if not 0<=start<end<=600.01 or end-start<.06:
         raise HTTPException(400,"Выберите хотя бы 60 мс")
-    key = (track,start,end,cfg.model_dump_json(include={"algo","profile","instrument","minimum","sensitivity","threshold","smooth","octaves"}))
+    key = (track,start,end,cfg.model_dump_json(include={"algo","profile","instrument","minimum","sensitivity","threshold","smooth","octaves","chords"}))
     jid = uuid.uuid4().hex
     with mutex:
         for i,j in list(jobs.items()):

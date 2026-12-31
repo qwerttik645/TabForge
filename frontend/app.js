@@ -9,6 +9,7 @@ function config(){
  const c=Object.fromEntries(new FormData(form))
  for(const k of ['sensitivity','minimum','threshold','smooth','frets','capo','low','high'])c[k]=Number(c[k])
  c.octaves=form.elements.octaves.checked
+ c.chords=form.elements.chords.checked
  c.custom=c.custom.trim().split(/[ ,]+/).map(Number)
  if(c.custom.length!==6||!c.custom.every(m=>Number.isInteger(m)&&m>=0&&m<=103))throw Error('Введите 6 номеров MIDI от 0 до 103')
  return c
@@ -33,7 +34,8 @@ async function api(path,body,method='POST'){
 function refresh(){
  $('custom').hidden=s.cfg.tuning!=='custom'
  $('tune').textContent=tuning(s.cfg).map(v=>title(v+s.cfg.capo)).join('  ')
- $('count').textContent='Нот · '+s.notes.length
+ const chords=s.notes.filter(n=>n.role==='root').length
+ $('count').textContent='Нот · '+s.notes.length+(chords?'  /  Аккордов · '+chords:'')
  const out=s.notes.filter(n=>!n.string).length,low=s.notes.filter(n=>n.confidence<.6).length
  $('warning').textContent=[out?'Вне грифа · '+out:'',low?'Проверить · '+low:''].filter(Boolean).join('   ')
  $('export').disabled=!file
@@ -121,7 +123,7 @@ async function load(f){
   if(project){
    restored=await (await api('arrange',project)).json()
    if(restored.some(n=>n.end>samples.duration+.001)||project.view.range?.[1]>samples.duration+.001)throw Error('Ноты или выделение выходят за пределы записи')
-   for(const [k,v] of Object.entries(project.config)){
+   for(const [k,v] of Object.entries({chords:true,...project.config})){
     const el=form.elements.namedItem(k)
     if(!el)continue
     if(el.type==='checkbox')el.checked=v
@@ -196,11 +198,19 @@ async function run(){
     await edit.commit([...s.notes.filter(n=>n.end<=start||n.start>=end),...data.notes])
     if(!s.playing&&data.notes.length){
      s.selected=s.notes.findIndex(n=>n.start>=start)
-     if(s.notes.length>0&&s.duration/s.zoom>$('tab').clientWidth/70)
-      zoom(s.duration*95/$('tab').clientWidth,start)
+     const gaps=[]
+     for(let i=1;i<s.notes.length;i++){
+      const gap=s.notes[i].start-s.notes[i-1].start
+      if(gap>.015&&s.notes[i].start>=start&&s.notes[i].start<end)gaps.push(gap)
+     }
+     gaps.sort((a,b)=>a-b)
+     const spacing=gaps[Math.floor(gaps.length*.12)]||.4
+     const target=s.duration*Math.max(70,34/spacing)/($('tab').clientWidth-60)
+     if(target>s.zoom)zoom(target,start)
      draw(s)
     }
-    message(data.notes.length?'Распознано нот: '+data.notes.length+'. Аккорды, бенды, слайды и микс могут снизить точность.':'Нот не найдено. Проверьте фрагмент и порог уверенности.','warn')
+    const groups=data.notes.filter(n=>n.role==='root').length
+    message(data.notes.length?'Распознано нот: '+data.notes.length+(groups?' · Аккордов: '+groups+' · В табулатуре показаны тоника и терция.':' · Нажмите на цифру, чтобы исправить ноту.'):'Нот не найдено. Проверьте фрагмент и порог уверенности.',data.notes.length?'':'warn')
     return
    }
    await new Promise(r=>setTimeout(r,350))

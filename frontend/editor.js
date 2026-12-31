@@ -80,12 +80,16 @@ export function editor(s,player,arrange){
  $('remove').onclick=()=>{remove(index);$('edit').close()}
  $('add').onclick=()=>show(-1)
  function hit(e){
-  return s.hits.find(h=>Math.abs(h.xx-e.offsetX)<12&&Math.abs(h.yy-e.offsetY)<11)
+  return s.hits.filter(h=>Math.abs(h.xx-e.offsetX)<(h.label?16:12)&&Math.abs(h.yy-e.offsetY)<11)
+   .sort((a,b)=>Math.hypot(a.xx-e.offsetX,a.yy-e.offsetY)-Math.hypot(b.xx-e.offsetX,b.yy-e.offsetY))[0]
  }
  $('tab').onmousemove=e=>$('tab').style.cursor=hit(e)?'pointer':'default'
  $('tab').onclick=e=>{
   const h=hit(e)
-  if(h)show(h.i)
+  if(h?.label){
+   player.seek(s.notes[h.i].start)
+   s.selected=h.i;draw(s)
+  }else if(h)show(h.i)
  }
  window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||$('tab').inert||e.target.matches('input,select,summary')||!s.duration)return
