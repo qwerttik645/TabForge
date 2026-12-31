@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TabForge · Редактор табулатур</title><link rel="stylesheet" href="style.css"><link rel="icon" href="data:,"></head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 36 32"><path d="M2 5h32L31 11H5zm7 9h20l-3 6H12zm5 9h10l-5 8z"/></svg>TabForge</div>
+<span id="filename">Новый проект</span>
+<input id="file" type="file" hidden accept=".wav,.mp3,.ogg,.flac,.m4a,.json">
+<button id="open" data-i="folder">Открыть</button><button id="save" data-i="save" disabled>Сохранить</button>
+<button id="export" data-i="upload" disabled>Экспорт</button><button id="settings" title="Настройки" data-i="gear"></button>
+</header>
+<div id="workspace">
+<aside>
+<form id="config">
+<h3><i data-i="wave"></i>Распознавание</h3>
+<label>Тип гитары<select name="instrument"><option value="electric">Электрогитара</option><option value="acoustic">Акустическая</option><option value="classical">Классическая</option></select></label>
+<label>Профиль звука<select name="profile"><option value="auto">Авто</option><option value="acoustic">Акустика</option><option value="clean">Чистый звук</option><option value="drive">Overdrive</option><option value="gain">High Gain</option></select></label>
+<label>Алгоритм<select name="algo"><option value="auto">Авто · AI + pYIN</option><option value="ai">AI · Basic Pitch</option><option value="pyin">pYIN</option></select></label>
+<details><summary>Параметры анализа</summary>
+<label>Чувствительность, %<input type="number" name="sensitivity" min="0" max="100" value="60" required></label>
+<label>Мин. длина, мс<input type="number" name="minimum" min="20" max="500" value="55" required></label>
+<label>Порог уверенности, %<input type="number" name="threshold" min="0" max="100" value="32" required></label>
+<label>Сглаживание, 0–6<input type="number" name="smooth" min="0" max="6" value="2" required></label>
+<label class="check"><input type="checkbox" name="octaves" checked>Коррекция октав</label>
+</details>
+<hr>
+<h3><i data-i="sliders"></i>Гриф и аппликатура</h3>
+<label>Строй<select name="tuning"><option value="E">E Standard</option><option value="Eb">Eb Standard</option><option value="D">D Standard</option><option>Drop D</option><option>Drop C</option><option value="custom">Свой строй</option></select></label>
+<label id="custom" hidden>MIDI от 1-й до 6-й струны<input name="custom" value="64 59 55 50 45 40"></label>
+<div class="pair"><label>Лады<select name="frets"><option>19</option><option>20</option><option>21</option><option selected>22</option><option>24</option></select></label>
+<label>Каподастр<select name="capo"></select></label></div>
+<label>Аппликатура<select name="mode"><option value="balanced">Сбалансированная</option><option value="beginner">Для начинающих</option><option value="minimal">Мин. перемещения</option><option value="open">Открытые струны</option><option value="fixed">Фиксированная позиция</option></select></label>
+<div class="pair"><label>От лада<input type="number" min="0" max="24" name="low" value="0" required></label><label>До лада<input type="number" min="0" max="24" name="high" value="12" required></label></div>
+</form>
+<div class="action"><progress hidden id="progress" max="100"></progress><button id="run" data-i="spark" class="primary" disabled>Распознать мелодию</button></div>
+</aside>
+<main>
+<section id="audioPanel">
+<div class="bar"><i data-i="wave"></i><b>Аудиодорожка</b><span id="format"></span><span class="space"></span><button hidden id="clear" title="Снять выделение"></button><button id="less" title="Отдалить" data-i="minus"></button><span id="zoom">100%</span><button id="more" title="Приблизить" data-i="plus"></button><button id="fit" title="Вся запись" data-i="fit"></button></div>
+<div class="view">
+<canvas id="wave"></canvas>
+<div id="drop"><i data-i="import"></i><strong>Перетащите аудиофайл сюда</strong><small>WAV, MP3, FLAC, M4A, OGG · до 64 МБ</small>
+<div><button id="choose" class="primary">Выбрать файл</button> <button id="demo" data-i="play">Учебный пример</button></div></div>
+</div>
+<div id="scroll"><div></div></div>
+</section>
+<section>
+<div class="bar"><i data-i="tab"></i><b>Табулатура</b><span id="count">0 нот</span><span class="space"></span>
+<span id="warning"></span><button id="undo" data-i="undo" disabled title="Отменить"></button><button id="redo" data-i="redo" disabled title="Повторить"></button>
+<button id="add" data-i="plus" disabled>Добавить ноту</button></div>
+<div class="view"><canvas id="tab"></canvas></div>
+</section>
+<section>
+<div class="bar"><i data-i="neck"></i><b>Гриф</b><span id="tune"></span><span class="space"></span><span class="legend"><em></em>Текущая <em></em>Альтернативы</span></div>
+<div class="view"><canvas id="neck"></canvas></div>
+<div id="info"></div>
+</section>
+<div id="status" role="status">Для начала откройте запись или учебный пример</div>
+</main>
+</div>
+<footer>
+<select id="mix" aria-label="Режим прослушивания"><option value="original">Оригинал</option><option value="synth">Табулатура</option><option value="both">Вместе</option></select>
+<button id="home" data-i="home" title="В начало"></button><button id="play" class="primary" data-i="play" title="Воспроизведение / пауза" disabled></button><button id="stop" data-i="stop" title="Стоп"></button><button id="loop" data-i="loop" title="Повтор"></button>
+<output id="time">00:00.00</output><span id="total">/ 00:00.00</span><span class="space"></span>
+<select id="speed" aria-label="Скорость"><option>0.25×</option><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option></select>
+<i data-i="volume"></i><input id="volume" aria-label="Громкость" type="range" min="0" max="1" step=".01" value=".8">
+</footer>
+<audio id="player"></audio>
+<dialog id="edit"><form id="noteForm"><h2>Редактор ноты</h2>
+<div class="pair"><label>Струна<input id="string" type="number" min="1" max="6"></label><label>Лад<input id="fret" type="number" min="0"></label></div>
+<label>Высота · MIDI <span id="name"></span><input id="pitch" type="number" min="0" max="127" required></label>
+<label>Позиция<select id="options"></select></label>
+<div class="pair"><label>Начало, с<input id="start" type="number" min="0" step="any" required></label><label>Длина, с<input id="length" type="number" min=".001" step="any" required></label></div>
+<label class="check"><input type="checkbox" id="lock">Закрепить позицию</label>
+<div class="buttons"><button type="button" id="preview" title="Послушать" data-i="play"></button><button type="button" id="remove" title="Удалить" data-i="trash"></button><span class="space"></span><button type="button" data-close>Отмена</button><button class="primary">Применить</button></div>
+</form></dialog>
+<dialog id="exports"><h2>Экспорт</h2><div class="buttons"><button data-ext="txt">TXT</button><button data-ext="mid">MIDI</button><button data-ext="pdf">PDF</button><button data-ext="json">JSON</button></div><p>JSON включает исходный файл и настройки проекта.</p><button data-close>Закрыть</button></dialog>
+<dialog id="prefs"><h2>Настройки</h2><label class="check"><input type="checkbox" id="follow" checked>Следовать за воспроизведением</label><label class="check"><input type="checkbox" id="show" checked>Показывать альтернативы на грифе</label>
+<p>Протяните мышью по волне, чтобы выбрать фрагмент. Нажмите на ноту для правки.</p><p>Пробел — пауза или пуск. ← → — выбор ноты, ↑ ↓ — высота. Delete — удалить. Ctrl+Z / Y — отмена и повтор.</p><p>Распознаётся одна мелодическая линия. Аккорды, бенды, слайды и микс снижают точность. Позиции на грифе предложены программой.</p><button data-close>Закрыть</button></dialog>
+<script type="module" src="app.js"></script></body></html>
